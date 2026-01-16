@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task Planner - Task Board Manager</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header>
+            <h1>📋 Task Planner</h1>
+            <p>Zarządzaj swoimi projektami i zadaniami</p>
+        </header>
+
+        <!-- Navigation -->
+        <nav class="nav-tabs">
+            <button class="tab-btn active" data-tab="boards">TaskBoards</button>
+            <button class="tab-btn" data-tab="tasks">All Tasks</button>
+            <button class="tab-btn" data-tab="projects">Projects</button>
+        </nav>
+
+        <!-- Main Content Area -->
+        <main>
+            <!-- TaskBoards Tab -->
+            <div class="tab-content active" id="boards-tab">
+                <div class="section-header">
+                    <h2>TaskBoards</h2>
+                    <button class="btn btn-primary" onclick="showCreateBoardModal()">+ New Board</button>
+                </div>
+
+                <div class="filter-section">
+                    <select id="project-filter" onchange="filterBoards()">
+                        <option value="">All Projects</option>
+                    </select>
+                </div>
+
+                <div id="boards-container" class="boards-grid">
+                    <div class="loading">Loading boards...</div>
+                </div>
+            </div>
+
+            <!-- Tasks Tab -->
+            <div class="tab-content" id="tasks-tab">
+                <div class="section-header">
+                    <h2>All Tasks</h2>
+                </div>
+                <div id="tasks-container" class="tasks-list">
+                    <div class="loading">Loading tasks...</div>
+                </div>
+            </div>
+
+            <!-- Projects Tab -->
+            <div class="tab-content" id="projects-tab">
+                <div class="section-header">
+                    <h2>Projects Overview</h2>
+                </div>
+                <div id="projects-container" class="projects-grid">
+                    <div class="loading">Loading projects...</div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Templates -->
+
+    <!-- Template: Board Card -->
+    <template id="board-card-template">
+        <div class="board-card">
+            <div class="board-header" data-click="view">
+                <div class="board-title"></div>
+                <span class="board-project"></span>
+            </div>
+
+            <div class="board-info" data-click="view">
+                <span class="board-priority priority"></span>
+                <span class="board-stats-text"></span>
+                <span class="board-done-badge" style="display: none; color: green;">✓ Done</span>
+            </div>
+
+            <div class="progress-bar" data-click="view">
+                <div class="progress-fill" style="width: 0%"></div>
+            </div>
+
+            <div class="board-stats" data-click="view">
+                <div class="stat">
+                    <span>📅</span>
+                    <span class="board-deadline"></span>
+                </div>
+                <div class="stat">
+                    <span>⏱️</span>
+                    <span class="board-time">Loading...</span>
+                </div>
+            </div>
+
+            <div class="board-actions">
+                <button class="btn btn-sm btn-secondary btn-view">View</button>
+                <button class="btn btn-sm btn-danger btn-delete">Delete</button>
+            </div>
+        </div>
+    </template>
+
+    <!-- Template: Task Item -->
+    <template id="task-item-template">
+        <div class="task-item">
+            <div class="task-info">
+                <div class="task-title"></div>
+                <div class="task-meta">
+                    <span class="task-priority priority"></span>
+                    <span class="task-deadline"></span>
+                    <span class="task-time-expected"></span>
+                    <span class="task-time-actual"></span>
+                </div>
+            </div>
+            <div class="task-actions">
+                <button class="btn btn-secondary btn-sm btn-edit">Edit</button>
+                <button class="btn btn-success btn-sm btn-done">Done</button>
+                <button class="btn btn-secondary btn-sm btn-reopen" style="display: none;">Reopen</button>
+                <button class="btn btn-danger btn-sm btn-delete-task">Delete</button>
+            </div>
+        </div>
+    </template>
+
+    <!-- Template: Project Card -->
+    <template id="project-card-template">
+        <div class="project-card">
+            <div class="project-name"></div>
+            <div class="project-stats">
+                <div class="stat-row">
+                    <span>TaskBoards</span>
+                    <strong class="project-boards-count"></strong>
+                </div>
+                <div class="stat-row">
+                    <span>Completed Boards</span>
+                    <strong class="project-done-count"></strong>
+                </div>
+                <div class="stat-row">
+                    <span>Total Tasks</span>
+                    <strong class="project-tasks-count"></strong>
+                </div>
+            </div>
+            <button class="btn btn-primary btn-view-project" style="margin-top: 15px; width: 100%;">
+                View Boards
+            </button>
+        </div>
+    </template>
+
+    <!-- Modal: Create TaskBoard -->
+    <div id="createBoardModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('createBoardModal')">&times;</span>
+            <h2>Create New TaskBoard</h2>
+            <form id="createBoardForm" onsubmit="createBoard(event)">
+                <div class="form-group">
+                    <label>Board Name *</label>
+                    <input type="text" id="boardName" required>
+                </div>
+                <div class="form-group">
+                    <label>Project</label>
+                    <input type="text" id="boardProject" placeholder="INNE (default)">
+                    <small>Leave empty for default project "INNE"</small>
+                </div>
+                <div class="form-group">
+                    <label>Priority</label>
+                    <select id="boardPriority">
+                        <option value="low">Low</option>
+                        <option value="medium" selected>Medium</option>
+                        <option value="high">High</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Deadline</label>
+                    <input type="datetime-local" id="boardDeadline">
+                </div>
+                <button type="submit" class="btn btn-primary">Create Board</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Create Task -->
+    <div id="createTaskModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('createTaskModal')">&times;</span>
+            <h2>Create New Task</h2>
+            <form id="createTaskForm" onsubmit="createTask(event)">
+                <input type="hidden" id="taskBoardId">
+                <div class="form-group">
+                    <label>Task Title *</label>
+                    <input type="text" id="taskTitle" required>
+                </div>
+                <div class="form-group">
+                    <label>Priority</label>
+                    <select id="taskPriority">
+                        <option value="low">Low</option>
+                        <option value="medium" selected>Medium</option>
+                        <option value="high">High</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Deadline</label>
+                    <input type="datetime-local" id="taskDeadline">
+                </div>
+                <div class="form-group">
+                    <label>Expected Time (minutes)</label>
+                    <input type="number" id="taskDedicatedTime" min="0" placeholder="Optional">
+                </div>
+                <button type="submit" class="btn btn-primary">Create Task</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Edit Task -->
+    <div id="editTaskModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('editTaskModal')">&times;</span>
+            <h2>Edit Task</h2>
+            <form id="editTaskForm" onsubmit="updateTask(event)">
+                <input type="hidden" id="editTaskId">
+                <div class="form-group">
+                    <label>Task Title *</label>
+                    <input type="text" id="editTaskTitle" required>
+                </div>
+                <div class="form-group">
+                    <label>Priority</label>
+                    <select id="editTaskPriority">
+                        <option value="low">Low</option>
+                        <option value="medium">Medium</option>
+                        <option value="high">High</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Deadline</label>
+                    <input type="datetime-local" id="editTaskDeadline">
+                </div>
+                <div class="form-group">
+                    <label>Expected Time (minutes)</label>
+                    <input type="number" id="editTaskDedicatedTime" min="0">
+                </div>
+                <div class="form-group">
+                    <label>Actual Time Spent (minutes)</label>
+                    <input type="number" id="editTaskDevotedTime" min="0">
+                </div>
+                <button type="submit" class="btn btn-primary">Update Task</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Edit TaskBoard -->
+    <div id="editBoardModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('editBoardModal')">&times;</span>
+            <h2>Edit TaskBoard</h2>
+            <form id="editBoardForm" onsubmit="updateBoard(event)">
+                <input type="hidden" id="editBoardId">
+                <div class="form-group">
+                    <label>Board Name *</label>
+                    <input type="text" id="editBoardName" required>
+                </div>
+                <div class="form-group">
+                    <label>Project</label>
+                    <input type="text" id="editBoardProject" required>
+                </div>
+                <div class="form-group">
+                    <label>Priority</label>
+                    <select id="editBoardPriority">
+                        <option value="low">Low</option>
+                        <option value="medium">Medium</option>
+                        <option value="high">High</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Deadline</label>
+                    <input type="datetime-local" id="editBoardDeadline">
+                </div>
+                <button type="submit" class="btn btn-primary">Update Board</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Board Details -->
+    <div id="boardDetailsModal" class="modal">
+        <div class="modal-content modal-large">
+            <span class="close" onclick="closeModal('boardDetailsModal')">&times;</span>
+            <div id="boardDetailsContent">
+                <!-- Filled dynamically -->
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
